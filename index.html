@@ -1,0 +1,869 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;700&amp;family=Huninn&amp;family=Zen+Maru+Gothic:wght@400;500;700&amp;display=swap" rel="stylesheet">
+<title>日常待辦</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f5f3ef;color:#283a35;font-family:system-ui,'Microsoft JhengHei',sans-serif}main{max-width:760px;margin:7vh auto;padding:0 22px 40px}.eyebrow{font-size:12px;letter-spacing:.2em;color:#55766b;font-weight:700}h1{font-size:clamp(36px,7vw,58px);letter-spacing:-.06em;margin:8px 0}header p{color:#65746e;margin:0 0 30px}.panel{background:white;border:1px solid #dedfd7;border-radius:20px;padding:24px;box-shadow:0 8px 30px #283a3509}.entry{display:flex;gap:10px;flex-wrap:wrap}input,button{font:inherit}input[type=text],input[type=date]{border:1px solid #cdd5ce;border-radius:10px;padding:12px;color:inherit;background:#fff}input[type=text]{flex:1;min-width:160px}button{cursor:pointer;border:0;border-radius:10px;padding:11px 16px}.add{background:#285f4b;color:white;font-weight:700}.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:24px 0}.stat{background:#e8ece4;border-radius:14px;padding:14px}.stat strong{display:block;font-size:26px}.stat span{font-size:13px;color:#52665c}.tabs{display:flex;gap:6px;border-bottom:1px solid #e1e4dc;padding-bottom:12px}.tabs button{background:transparent;color:#59675f;padding:8px 13px}.tabs button.active{background:#dcebe2;color:#24543f;font-weight:700}ul{list-style:none;padding:0;margin:0}.task{display:flex;align-items:center;gap:12px;padding:17px 0;border-bottom:1px solid #e7e9e3}.details{flex:1;min-width:0;overflow-wrap:anywhere}.done .name{text-decoration:line-through;color:#78857e}.date{font-size:12px;color:#66766d;margin-top:4px}.delete{color:#934436;background:#f9ece7;padding:8px 12px;font-size:13px}.empty{text-align:center;color:#738078;padding:34px 0}.foot{text-align:center;color:#68766e;font-size:12px;margin-top:18px}input[type=checkbox]{width:20px;height:20px;accent-color:#285f4b;flex-shrink:0}button:focus-visible,input:focus-visible{outline:3px solid #75ad96;outline-offset:2px}@media(max-width:480px){.panel{padding:16px}.entry input[type=date]{flex:1}.stats{gap:6px}.stat{padding:10px}}
+.workspace{position:relative;max-width:1120px;margin:0 auto;padding:0 24px}
+.workspace main{width:calc(100% - 300px);max-width:760px;margin:7vh 0 0;padding:0 0 40px}
+.sidebar{position:absolute;right:24px;top:7vh;width:268px;background:#fff;border:1px solid #dedfd7;border-radius:18px;overflow:hidden;box-shadow:0 8px 30px #283a3509}
+.sidebar summary{cursor:pointer;list-style:none;font-size:20px;font-weight:700;padding:18px 20px;display:flex;align-items:center;justify-content:space-between}
+.sidebar summary::-webkit-details-marker{display:none}
+.chevron{width:9px;height:9px;border-right:2px solid #55766b;border-bottom:2px solid #55766b;transform:rotate(-45deg)}
+details[open] .chevron{transform:rotate(45deg)}
+.sidebarContent{padding:0 16px 18px}
+.sidebarContent input[type=text]{width:100%;min-width:0}
+#groups{flex-direction:column}
+#groups button{text-align:left;overflow-wrap:anywhere}
+.workspace:has(details:not([open])) main{width:calc(100% - 160px);max-width:900px}
+.sidebar:has(details:not([open])){width:136px}
+@media(max-width:760px){.workspace{padding:0 16px}.workspace main,.workspace:has(details:not([open])) main{width:100%;margin:4vh 0 0}.sidebar,.sidebar:has(details:not([open])){position:static;width:100%;margin-bottom:20px}}
+.workspace{max-width:none;padding:0}
+.workspace main,.workspace:has(details:not([open])) main{width:auto;max-width:760px;margin:7vh auto 0;padding:0 22px 40px}
+.sidebar,.sidebar:has(details:not([open])){position:fixed;top:16px;right:16px;margin:0;width:max-content;max-width:calc(100vw - 32px);z-index:10}
+.sidebar:has(details[open]){width:280px;max-height:calc(100vh - 32px);overflow:auto}
+.sidebar summary{font-size:16px;padding:12px 16px;gap:14px}
+.sidebar summary .chevron{display:none}
+.sideDock{position:fixed;top:16px;right:16px;z-index:10;display:flex;flex-direction:row-reverse;align-items:flex-start;gap:8px}
+.sideDock .sidebar,.sideDock .sidebar:has(details:not([open])){position:relative;top:auto;right:auto;margin:0;width:max-content}
+.sideDock .sidebar:has(details[open]){width:280px;max-width:calc(100vw - 110px)}
+.diaryEntry{padding:10px 0;border-top:1px solid #cdd5ce;overflow-wrap:anywhere}
+.diaryEntry small{display:block;opacity:.75;margin:4px 0}
+.diaryNote{white-space:pre-wrap;font-size:13px;opacity:.8}
+.diarySpent{margin-top:8px;font-size:13px;font-weight:600}
+.navPageButton{font-size:16px;font-weight:700;padding:12px 16px}
+.sideDock .navPageButton{font-size:14px;padding:8px 12px}
+.diaryPage{padding-top:12px}
+.diaryWriteButton{position:fixed;left:16px;top:16px;z-index:10}
+.diaryPointsButton{position:fixed;left:16px;top:64px;z-index:10;max-width:180px;padding:0}
+.diaryTools{position:fixed;left:16px;top:16px;z-index:10;display:flex;flex-direction:column;align-items:flex-start;gap:16px}
+.diaryTools .diaryWriteButton,.diaryTools .diaryPointsButton{position:static}
+.diaryTools .diaryWriteButton,.diaryTools .diaryPointsButton{
+ width:118px;height:42px;max-width:none;padding:0 8px;font-size:14px;
+ display:flex;align-items:center;justify-content:center;text-align:center;box-sizing:border-box
+}
+.syncToggle{position:fixed;left:24px;bottom:24px;z-index:20}
+.syncBar{position:fixed;bottom:80px;left:24px;z-index:20;display:flex;align-items:center;justify-content:center;gap:8px;flex-wrap:wrap;padding:10px 12px;max-width:min(420px,calc(100vw - 48px));background:var(--card-bg,#e8ece4);color:var(--card-text,#28543f);border:var(--card-border,1px solid #cdd5ce);border-radius:14px;box-shadow:0 4px 16px #283a3520}
+.syncBar input{width:220px;min-width:0;max-width:100%}
+.syncBar #syncCode,.syncBar #applySync{color:#283a35;font-size:16px;font-weight:400!important}
+.syncBar #applySync{background:#fff}
+.syncBar small{flex-basis:100%;text-align:center}
+body .sideDock,body .statsDock,body .diaryTools{top:16px}
+@media(max-width:600px){.syncToggle{left:12px;bottom:12px}.syncBar{left:12px;bottom:68px;max-width:calc(100vw - 24px);padding:8px;gap:5px}.syncBar input{width:100%}.syncBar small{font-size:11px}}
+.diaryPointsButton{padding:10px 14px;font-weight:700}
+.diaryPage header{margin-bottom:24px}
+.diaryPage h1{margin:0 0 8px}
+#currentGroup,.diaryPage h1{
+ font-family:"Yuanti TC","HanziPen TC","Microsoft JhengHei",system-ui,sans-serif;
+ font-weight:800;letter-spacing:.05em;-webkit-text-stroke:.6px currentColor;
+ paint-order:stroke fill;text-shadow:1px 2px 0 #80968130
+}
+.themeTitle{font-family:"Yuanti TC","HanziPen TC","Microsoft JhengHei",system-ui,sans-serif;font-weight:800;letter-spacing:.04em;font-size:clamp(30px,5.5vw,46px);margin:0 0 6px}
+.themeSubtitle{margin:0 0 14px;color:inherit;opacity:.85}
+#currentGroup{font-size:clamp(20px,3vw,28px)!important}
+.diaryPage .diaryEntry{padding:16px;margin:10px 0;border:var(--card-border);border-radius:var(--card-radius);background:var(--card-bg);color:var(--card-text);box-shadow:var(--card-shadow)}
+.diaryPage .diaryEntry strong{font-size:19px}
+.diaryPage .diaryNote{font-size:15px}
+body[data-view="diary"] .workspace main,body[data-view="tech"] .workspace main{max-width:960px}
+body[data-view="tech"] .diaryPointsButton,body[data-view="tech"] #usePoints,body[data-view="tech"] #diaryPointChoice{display:none!important}
+body[data-view="diary"] .diaryPage,body[data-view="tech"] .diaryPage{min-height:75vh;padding-top:24px}
+.diaryPage header{padding-bottom:16px;border-bottom:var(--card-border)}
+.diaryPage #diaryEntries{display:flex;flex-direction:column;gap:10px}
+.diaryPage .diaryEntry{margin:0;min-height:0}
+.diaryEntry summary{cursor:pointer;list-style:none;position:relative;padding-right:25px}
+.diaryEntry summary::-webkit-details-marker{display:none}
+.diaryEntry .diaryNote{padding-top:10px;border-top:1px solid currentColor;margin-top:10px}
+.diaryPreview{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:14px;opacity:.8;margin-top:5px}
+.diaryEntry summary strong{display:block}
+.diaryEntry summary small{display:block}
+.diaryEntry[open] .diaryPreview{display:none}
+.diaryPage .diaryEntry small{margin:8px 0}
+[hidden]{display:none!important}
+body[data-view="diary"] .sideDock aside:first-child{display:none}
+body[data-view="lists"] .workspace main{max-width:960px}
+.listsPage{padding-top:24px;min-height:75vh}
+.listsPage header{padding-bottom:16px;border-bottom:var(--card-border);margin-bottom:18px}
+.listsPage h1{margin:0 0 8px;font-family:"Yuanti TC","HanziPen TC","Microsoft JhengHei",system-ui,sans-serif;font-weight:800;letter-spacing:.05em}
+.listsPage .themeCard{padding:18px}
+.listsPage #groups{display:grid!important;grid-template-columns:repeat(auto-fit,minmax(130px,1fr))}
+.listsPage .listActions{display:flex;gap:8px;flex-wrap:wrap;margin-top:16px}
+.diaryMenu{position:fixed;z-index:30;display:grid;gap:4px;padding:6px;background:var(--card-bg);color:var(--card-text);border:var(--card-border);border-radius:var(--card-radius);box-shadow:var(--card-shadow)}
+.diaryMenu[hidden]{display:none}
+.diaryMenu button{text-align:left;padding:7px 14px}
+.diaryEdit{display:grid;gap:6px;margin-top:8px}
+.diaryEdit input,.diaryEdit textarea{width:100%;min-width:0;padding:7px;font:inherit;border:1px solid #cdd5ce;border-radius:8px}
+.newDiaryForm{padding:18px;margin:0 0 18px}
+.newDiaryForm form{display:grid;gap:10px}
+.newDiaryForm textarea{min-height:110px;resize:vertical;font:inherit;padding:10px;border:1px solid #cdd5ce;border-radius:10px}
+.newDiaryForm input,.newDiaryForm textarea{color:#283a35;background:#fff;font:inherit}
+.newDiaryForm input::placeholder,.newDiaryForm textarea::placeholder{color:#283a35;opacity:1}
+.newDiaryForm .diaryFormActions{display:flex;gap:8px}
+.diaryPointChoice{display:grid;gap:8px}
+.diaryPointChoice input{width:100%;padding:9px;border:1px solid #cdd5ce;border-radius:8px}
+.diaryDateRow{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.diaryDateRow .diaryPointChoice{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.diaryDateRow .diaryPointChoice input{width:72px}
+.diaryButton{padding:6px 9px;background:#e8ece4;color:#285f4b;font-size:13px;flex-shrink:0}
+#list .task{display:flex;align-items:flex-start;flex-wrap:nowrap;gap:12px}
+#list .task > input[type="checkbox"]{flex-shrink:0;margin-top:4px}
+#list .task .details{flex:1;min-width:0;word-break:break-word;overflow-wrap:anywhere}
+.taskActions{display:flex;align-items:flex-start;gap:6px;flex-shrink:0;flex-wrap:nowrap}
+#list .task .taskActions button{flex:0 0 auto}
+@media(max-width:680px){.taskActions{flex-direction:column;gap:4px}}
+#list .task button{width:60px;height:30px;flex:0 0 60px;padding:0!important;font-size:12px;line-height:1;white-space:nowrap;display:inline-flex;align-items:center;justify-content:center}
+.sidebarContent .entry{flex-direction:column;align-items:stretch}
+.sidebarContent input[type=text]{flex:auto}
+.sidebarContent > div:last-child{flex-direction:column}
+.sidebarContent #rename,.sidebarContent #removeGroup{width:100%;min-height:42px;padding:11px 16px;font-size:15px;line-height:20px}
+@media(max-width:760px){.workspace main,.workspace:has(details:not([open])) main{margin-top:76px}}
+.statsDock{position:fixed;left:16px;top:16px;z-index:9;width:155px;max-height:calc(100vh - 32px);overflow:auto}
+.statsAside .stats{display:grid;grid-template-columns:1fr;margin:0;gap:8px}
+.statsAside summary{cursor:pointer;list-style:none;background:#fff;border:1px solid #dedfd7;border-radius:12px;padding:10px 14px;margin-bottom:8px;font-weight:700}
+.statsAside summary::-webkit-details-marker{display:none}
+.statsAside .stat{padding:16px}
+.statsAside .stat strong{font-size:32px}
+.statsAside .stat span{font-size:15px}
+.warningBox{margin-top:16px;padding:12px;background:#fff2d9;border:1px solid #e5ca91;border-radius:12px;overflow-wrap:anywhere}
+.warningBox h3{font-size:14px;margin:0 0 8px;color:#775019}
+.warningItem{font-size:13px;padding:7px 0;border-top:1px solid #e5ca91}
+.warningItem small{display:block;color:#775019}
+.warningEmpty{font-size:12px;color:#775019}
+.rewardBox{margin-top:14px;padding:14px;background:#dcebd8;color:#28543b;border:1px solid #bad2b7;border-radius:12px}
+.rewardBox h3{font-size:15px;margin:0 0 5px}
+.rewardBox strong{font-size:30px;line-height:1.2}
+.rewardBox small{display:block;font-size:12px;margin-top:4px}
+.rewardBox .rewardLabel{font-size:16px;font-weight:700}
+.rewardBox>summary{cursor:pointer;list-style:none}
+.rewardBox>summary::-webkit-details-marker{display:none}
+.rewardBox>summary::marker{content:""}
+.rewardBox .rewardTotal{margin:6px 0}
+.rewardEntry{border-top:1px solid #bad2b7;padding:7px 0;font-size:13px;overflow-wrap:anywhere}
+.rewardEntry small{font-size:11px;margin:2px 0;color:#52665c}
+.thinkButton{margin-top:8px;padding:6px 10px;background:#e8ece4;color:#285f4b;font-size:13px}
+.thinkNote{display:block;width:100%;min-height:80px;margin-top:8px;border:1px solid #cdd5ce;border-radius:8px;padding:9px;font:inherit;resize:vertical;color:#71847a}
+.thinkButton{margin-top:0;flex-shrink:0}
+.thinkNote[hidden]{display:none}
+.thinkPreview{font-size:14px;color:#71847a;margin-top:6px;white-space:pre-wrap;overflow-wrap:anywhere}
+.dateField{position:relative;display:inline-flex;align-items:center}
+.dateField:not(.hasDate) input{color:transparent;-webkit-text-fill-color:transparent}
+.dateField .dateHint{position:absolute;left:12px;pointer-events:none;color:#283a35;font-size:inherit;font-weight:400}
+#title::placeholder{color:#283a35;opacity:1}
+.dateField.hasDate .dateHint{display:none}
+.dateField.hasDate input{color:#24372e;-webkit-text-fill-color:#24372e;font-weight:600}
+.entryMain #title,.entryMain #due,.entryMain .dateHint,.entryMain #title::placeholder{font-family:inherit;font-size:16px;font-weight:400;color:#283a35}
+.entryMain .dateField.hasDate #due{-webkit-text-fill-color:#283a35}
+.entryMain .dateField:not(.hasDate) #due{color:transparent;-webkit-text-fill-color:transparent}
+.entryMain #title:focus,.entryMain #due:focus{border-color:#285f4b;outline:2px solid #75ad96;outline-offset:2px}
+@media(max-width:1120px){.statsAside:not([open]) summary{margin-bottom:0}.statsAside[open]{background:#f5f3ef;border-radius:12px;box-shadow:0 8px 24px #283a3520}}
+@media(max-width:1024px){
+ .topDock{display:flex;flex-wrap:wrap;align-items:flex-start;justify-content:space-between;gap:12px;margin-bottom:16px}
+ body .topDock .statsDock{
+  position:static;top:auto;left:auto;width:auto;max-width:100%;max-height:none;overflow:visible;
+  display:flex;align-items:flex-start;justify-content:flex-start;gap:12px;margin:0
+ }
+ body .topDock .sideDock{position:static;top:auto;right:auto;margin-left:auto}
+ .workspace main,.workspace:has(details:not([open])) main{margin-top:16px}
+ .statsDock .statsAside,.statsDock .rewardBox{flex:0 1 155px;min-width:0}
+ .statsDock .rewardBox{margin:0}
+ .entryMain #title{flex:1 1 280px;min-width:0}
+ .entryMain #title::placeholder{font-size:14px}
+ .entryMain .dateField,.entryMain #taskSubmit{flex:0 0 auto}
+ .entryMain #due{max-width:160px}
+}
+@media(max-width:767px){
+ body .diaryPage .diaryTools{position:static;top:auto;left:auto;margin-bottom:16px}
+ .statsDock .statsAside>summary{margin-bottom:0}
+ .statsDock .rewardBox{padding:0}
+ .statsDock .rewardBox>summary{padding:10px 14px;font-size:16px;font-weight:700}
+ .statsDock .rewardBox .rewardTotal{padding:0 14px 10px}
+ .statsDock .statsAside,.statsDock .rewardBox{flex:0 1 155px;min-width:0}
+ .statsDock .statsAside summary,.statsDock .rewardBox>summary{overflow-wrap:anywhere}
+}
+@media(min-width:1025px){.topDock{display:contents}}
+body:not([data-view="todo"]) .statsDock{display:none!important}
+</style>
+<style>
+/* Theme switcher and shared transitions */
+body, .panel, .stat, .sidebar, button{transition:background-color .22s,color .22s,border-color .22s,box-shadow .22s}
+.themeMenu{position:fixed;bottom:24px;right:24px;z-index:20}
+.themeSwitch{display:block;cursor:pointer;list-style:none;border-radius:999px;background:#285f4b;color:#fff;padding:12px 18px;box-shadow:0 4px 16px #283a3530;font-weight:700}
+.themeSwitch::-webkit-details-marker{display:none}
+.themeOptions{position:absolute;bottom:calc(100% + 10px);right:0;min-width:150px;display:grid;gap:6px;padding:10px;background:#fff;border:1px solid #cdd5ce;border-radius:14px;box-shadow:0 4px 16px #283a3530}
+.themeOptions button{text-align:left;background:#edf2e9;color:#285f4b}
+.themeOptions button[aria-pressed="true"]{background:#285f4b;color:#fff}
+.themeMenu:not([open]) .themeOptions{display:none}
+.themeSwitch small{font-weight:400;opacity:.8;margin-left:5px}
+.coffeeArt,.plantArt,.leafArt{display:none;pointer-events:none}
+.coffeeArt{width:64px;height:48px;margin:0 auto 8px}
+.plantArt{position:absolute;right:8px;bottom:0;width:66px;height:76px}
+.leafArt{position:fixed;z-index:-1;width:170px;height:210px;color:#547d5b;opacity:.13}
+.leafArt.left{left:0;bottom:0}.leafArt.right{right:0;top:0;transform:rotate(180deg)}
+html[data-theme="journal"] body{background-color:#f4e8cb;background-image:linear-gradient(#ac956b25 1px,transparent 1px),linear-gradient(90deg,#ac956b25 1px,transparent 1px);background-size:24px 24px;color:#493d2b}
+html[data-theme="journal"] .panel,html[data-theme="journal"] .sidebar{background:#fff8e8;border-color:#d9c9a7}
+html[data-theme="journal"] .panel{position:relative}
+html[data-theme="journal"] .panel::before{content:"";position:absolute;top:-7px;right:16px;width:45px;height:15px;background:#c7a65e66;transform:rotate(-9deg);pointer-events:none}
+html[data-theme="journal"] .empty:not([hidden])~.coffeeArt{display:block}
+html[data-theme="journal"] .add,html[data-theme="journal"] .themeSwitch{background:#84643c;color:#fff8e8}
+html[data-theme="journal"] .stat{background:#e9ddbd}
+html[data-theme="brutalism"] body{background:#fff1b8;color:#1a1a1a}
+html[data-theme="brutalism"] .panel,html[data-theme="brutalism"] .sidebar,html[data-theme="brutalism"] .stat,html[data-theme="brutalism"] .warningBox,html[data-theme="brutalism"] .statsAside summary{border:2px solid #1a1a1a;border-radius:4px;box-shadow:4px 4px 0 #1a1a1a}
+html[data-theme="brutalism"] button{border:2px solid #1a1a1a;border-radius:4px;background:#ff77a9;color:#1a1a1a;box-shadow:4px 4px 0 #1a1a1a}
+html[data-theme="brutalism"] button:active{transform:translate(4px,4px);box-shadow:0 0 0 #1a1a1a}
+html[data-theme="brutalism"] button.add,html[data-theme="brutalism"] .themeSwitch{background:#61d8ff}
+html[data-theme="brutalism"] .tabs button.active{background:#b5f45e}
+html[data-theme="brutalism"] .stat{background:#ffda68}
+html[data-theme="forest"] body{background:#e6efe3;color:#274336;isolation:isolate}
+html[data-theme="forest"] .leafArt,html[data-theme="forest"] .plantArt{display:block}
+html[data-theme="forest"] .taskPanel{position:relative;padding-bottom:88px}
+html[data-theme="forest"] .plantArt{bottom:8px;right:12px}
+html[data-theme="brutalism"] .themeSwitch{border-radius:999px}
+html[data-theme="forest"] .panel,html[data-theme="forest"] .sidebar{background:#f5faef;border-color:#c5d9c4}
+html[data-theme="forest"] .stat{background:#d4e5d1}
+.plantArt .plantLeaves,.plantArt .plantFlower{opacity:0;transform-origin:32px 53px;transition:opacity .6s,transform .6s;transform:scale(.7)}
+.plantArt[data-stage="leaf"] .plantLeaves,.plantArt[data-stage="flower"] .plantLeaves,.plantArt[data-stage="flower"] .plantFlower{opacity:1;transform:scale(1)}
+/* Seasonal themes */
+.themeSwitch{padding:8px 12px;font-size:13px}
+.themeSwitch .themeIcon{font-size:15px;margin-right:3px}
+.themeOptions{min-width:225px;max-height:calc(100vh - 100px);overflow:auto}
+.themeOptions h3{font-size:12px;letter-spacing:.08em;color:#65746e;margin:4px 6px}
+.themeOptions button{display:flex;align-items:center;gap:9px}
+.seasonArt,.seasonParticles{display:none;pointer-events:none}
+.seasonParticles{position:fixed;inset:0;overflow:hidden;z-index:1}
+.seasonParticles i{position:absolute;top:-20px;left:var(--x);animation:seasonFall var(--duration) linear var(--delay) infinite}
+@keyframes seasonFall{to{transform:translate(var(--drift),110vh) rotate(260deg)}}
+html[data-theme="christmas"] body{background:#12392d;color:#f5ebd6}
+html[data-theme="christmas"] .panel,html[data-theme="christmas"] .sidebar,html[data-theme="christmas"] .stat,html[data-theme="christmas"] .statsAside summary{background:#214c3c;border:1px solid #bd9d606e;color:#f5ebd6}
+html[data-theme="christmas"] header p,html[data-theme="christmas"] .stat span,html[data-theme="christmas"] .foot,html[data-theme="christmas"] .date{color:#dfd4b8}
+html[data-theme="christmas"] .add,html[data-theme="christmas"] .themeSwitch,html[data-theme="christmas"] .tabs .active{background:#a63d38;color:#fff2d7}
+html[data-theme="christmas"] .snowParticles{display:block}
+.snowParticles i{width:var(--size);height:var(--size);border-radius:50%;background:#fff;opacity:.7}
+html[data-theme="christmas"] .entryMain{position:relative}
+html[data-theme="christmas"] .santaHat{display:block;position:absolute;top:-21px;left:-13px;width:42px;height:37px;transform:rotate(-15deg)}
+html[data-theme="cny"] body{background:#9e2926;color:#fff0d2}
+html[data-theme="cny"] .panel,html[data-theme="cny"] .sidebar,html[data-theme="cny"] .stat,html[data-theme="cny"] .statsAside summary{background:#f2dfb4;color:#64231d;border:3px double #b58b42}
+html[data-theme="cny"] .add,html[data-theme="cny"] .themeSwitch,html[data-theme="cny"] .tabs .active{background:linear-gradient(135deg,#a72020,#ce4230);color:#ffe39b;border:1px solid #e7b951}
+html[data-theme="cny"] header p,html[data-theme="cny"] .foot{color:#ffe4b4}
+html[data-theme="cny"] .lanterns{display:block}
+.lanterns{position:fixed;top:0;width:70px;height:110px;transform-origin:50% 0;animation:lanternSway 4s ease-in-out infinite}
+.lanterns.leftLantern{left:8%}.lanterns.rightLantern{right:8%;animation-delay:-2s}
+@keyframes lanternSway{0%,100%{transform:rotate(-3deg)}50%{transform:rotate(3deg)}}
+html[data-theme="halloween"] body{background:#20152f;color:#fff1d6}
+html[data-theme="halloween"] .panel,html[data-theme="halloween"] .sidebar,html[data-theme="halloween"] .stat,html[data-theme="halloween"] .statsAside summary{background:#352841;color:#fff1d6;border:1px solid #d27b39;box-shadow:0 0 10px #e77e3033}
+html[data-theme="halloween"] header p,html[data-theme="halloween"] .stat span,html[data-theme="halloween"] .foot,html[data-theme="halloween"] .date{color:#ffd19a}
+html[data-theme="halloween"] .add,html[data-theme="halloween"] .themeSwitch,html[data-theme="halloween"] .tabs .active{background:#ff9945;color:#26172f}
+html[data-theme="halloween"] .taskPanel{position:relative;padding-bottom:64px}
+html[data-theme="halloween"] .ghostArt{display:block;position:absolute;bottom:8px;right:12px;width:45px;height:48px}
+html[data-theme="halloween"] .webArt{display:block;position:absolute;top:0;right:0;width:46px;height:46px;opacity:.5}
+html[data-theme="sakura"] body{background:#f8e4eb;color:#664551}
+html[data-theme="sakura"] .panel,html[data-theme="sakura"] .sidebar,html[data-theme="sakura"] .stat,html[data-theme="sakura"] .statsAside summary{background:#fff8facc;backdrop-filter:blur(12px);border-color:#e9c6d2}
+html[data-theme="sakura"] .add,html[data-theme="sakura"] .themeSwitch,html[data-theme="sakura"] .tabs .active{background:#a94e73;color:#fff7fa}
+html[data-theme="sakura"] .petalParticles{display:block}
+.petalParticles i{width:var(--size);height:calc(var(--size) * .65);background:#e89cb6;border-radius:80% 10% 80% 30%;opacity:.65}
+html[data-theme="sakura"] input[type="checkbox"]{appearance:none;border:1px solid #cc7898;border-radius:90% 15% 85% 30%;background:#fff5f8;transform:rotate(-25deg)}
+html[data-theme="sakura"] input[type="checkbox"]:checked{background:#d66b96;box-shadow:inset 0 0 0 3px #f7c5d6}
+html[data-theme="halloween"] .tabs button,html[data-theme="christmas"] .tabs button{color:#f5ebd6}
+html[data-theme="halloween"] .thinkPreview,html[data-theme="christmas"] .thinkPreview{color:#d9cfbb}
+html[data-theme="halloween"] .taskPanel .plantArt,html[data-theme="christmas"] .taskPanel .plantArt,html[data-theme="cny"] .taskPanel .plantArt,html[data-theme="sakura"] .taskPanel .plantArt{display:none}
+@media(max-width:600px){.lanterns{width:35px;height:55px}.lanterns.leftLantern{left:2%}.lanterns.rightLantern{right:2%}}
+@media(prefers-reduced-motion:reduce){.seasonParticles,.lanterns{animation:none!important}.seasonParticles{display:none!important}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{transition:none!important;animation:none!important}}
+/* Shared card styles for existing and future themed sections. */
+html{--card-bg:#e8ece4;--card-text:#28543f;--card-border:1px solid #cdd5ce;--card-radius:12px;--card-shadow:none;--card-blur:none}
+html[data-theme="journal"]{--card-bg:#fff8e8;--card-text:#654c2c;--card-border:1px solid #d9c9a7;--card-radius:8px}
+html[data-theme="brutalism"]{--card-bg:#ffda68;--card-text:#1a1a1a;--card-border:2px solid #1a1a1a;--card-radius:4px;--card-shadow:4px 4px 0 #1a1a1a}
+html[data-theme="forest"]{--card-bg:#d4e5d1;--card-text:#274336;--card-border:1px solid #b5cdb2}
+html[data-theme="christmas"]{--card-bg:#214c3c;--card-text:#f5ebd6;--card-border:1px solid #bd9d6099}
+html[data-theme="cny"]{--card-bg:#f2dfb4;--card-text:#64231d;--card-border:3px double #b58b42}
+html[data-theme="halloween"]{--card-bg:#352841;--card-text:#fff1d6;--card-border:1px solid #d27b39;--card-shadow:0 0 10px #e77e3033}
+html[data-theme="sakura"]{--card-bg:#fff8facc;--card-text:#664551;--card-border:1px solid #e9c6d2;--card-blur:blur(12px)}
+.rewardBox,.themeCard{background:var(--card-bg);color:var(--card-text);border:var(--card-border);border-radius:var(--card-radius);box-shadow:var(--card-shadow);backdrop-filter:var(--card-blur)}
+html[data-theme="journal"] .rewardBox,html[data-theme="journal"] .themeCard{position:relative}
+html[data-theme="journal"] .rewardBox::before,html[data-theme="journal"] .themeCard::before{content:"";position:absolute;right:10px;top:-5px;width:30px;height:10px;background:#c7a65e66;transform:rotate(-9deg);pointer-events:none}
+.rewardEntry{border-color:currentColor}
+.rewardEntry small{color:inherit;opacity:.8}
+.themeCard h3{color:inherit}
+.themeCard .warningItem,.themeCard .rewardEntry{border-color:currentColor}
+.themeCard .warningItem small,.themeCard .warningEmpty{color:inherit;opacity:.85}
+.diaryButton{background:var(--card-bg);color:var(--card-text);border:var(--card-border);border-radius:var(--card-radius);box-shadow:var(--card-shadow)}
+html{--diary-active:#285f4b;--diary-active-text:#fff}
+html[data-theme="journal"]{--diary-active:#84643c}
+html[data-theme="brutalism"]{--diary-active:#61d8ff;--diary-active-text:#1a1a1a}
+html[data-theme="forest"]{--diary-active:#39704d}
+html[data-theme="christmas"]{--diary-active:#a63d38}
+html[data-theme="cny"]{--diary-active:#a72020;--diary-active-text:#ffe39b}
+html[data-theme="halloween"]{--diary-active:#ff9945;--diary-active-text:#26172f}
+html[data-theme="sakura"]{--diary-active:#a94e73}
+.diaryButton[aria-pressed="true"]{background:var(--diary-active);color:var(--diary-active-text);font-weight:700}
+button,.sidebar summary,.statsAside summary,.rewardBox summary,.themeSwitch{transition:background-color .2s,color .2s,filter .2s}
+button:hover,.sidebar summary:hover,.statsAside summary:hover,.rewardBox summary:hover,.themeSwitch:hover{filter:brightness(.94)}
+button:active,.sidebar summary:active,.statsAside summary:active,.rewardBox summary:active,.themeSwitch:active{filter:brightness(.85)}
+button[aria-pressed="true"],button[aria-expanded="true"],.tabs button.active,.sidebar details[open]>summary,.statsAside[open]>summary,.rewardBox[open]>summary,.themeMenu[open]>.themeSwitch{
+ background:var(--diary-active);color:var(--diary-active-text)
+}
+.rewardBox[open]>summary{border-radius:8px;padding:5px 7px}
+.rewardBox{padding:0}
+.rewardBox summary,.rewardBox[open]>summary{box-sizing:border-box;padding:10px 14px;font-size:16px;font-weight:700;line-height:normal}
+.rewardBox .rewardTotal{padding:0 14px 10px}
+button:disabled{opacity:.55;cursor:default}
+button:disabled:hover{filter:none}
+/* Use the active theme for ordinary and selected controls. */
+button,.themeOptions button,.diaryButton,.thinkButton,.delete{
+ background:var(--card-bg);color:var(--card-text);border:var(--card-border);
+ border-radius:var(--card-radius);box-shadow:var(--card-shadow)
+}
+button.add,.tabs button.active,button[aria-pressed="true"],button[aria-expanded="true"],.themeOptions button[aria-pressed="true"]{
+ background:var(--diary-active);color:var(--diary-active-text)
+}
+#list{max-height:60vh;overflow-y:auto;direction:ltr;scrollbar-width:none}
+#list > .task{direction:ltr}
+html,body,*{scrollbar-width:none;-ms-overflow-style:none}
+html::-webkit-scrollbar,body::-webkit-scrollbar,*::-webkit-scrollbar{display:none;width:0;height:0}
+/* Rounded typography, including native form controls. */
+*,body,input,button,textarea,select{
+ font-family:"Fredoka","Huninn","Zen Maru Gothic","Microsoft JhengHei",sans-serif!important;
+ letter-spacing:.05em;
+ line-height:1.6
+}
+h1,h2,h3,button,summary,.navPageButton,.themeSwitch{font-weight:700!important}
+input,textarea,select{font-weight:400}
+::placeholder,::file-selector-button,option,optgroup{
+ font-family:"Fredoka","Huninn","Zen Maru Gothic","Microsoft JhengHei",sans-serif!important;
+ letter-spacing:.05em;line-height:1.6
+}
+details.themeMenu:not([open]) > .themeOptions{display:none!important;visibility:hidden;pointer-events:none}
+details.themeMenu[open] > .themeOptions{
+ display:grid;visibility:visible;pointer-events:auto;
+ position:absolute;bottom:calc(100% + 8px);right:0;top:auto
+}
+@media(max-width:1024px){
+ .statsDock .statsAside,.statsDock .rewardBox{position:relative;overflow:visible}
+ .statsDock .statsAside>summary,.statsDock .rewardBox>summary{
+  white-space:nowrap;overflow-wrap:normal;margin-bottom:0
+ }
+ .statsDock .statsPanel,.statsDock .rewardBox>.rewardTotal{
+  position:absolute;top:100%;left:0;z-index:100;margin:8px 0 0;
+  background-color:#fff;background-image:linear-gradient(var(--card-bg),var(--card-bg));
+  color:var(--card-text);border:var(--card-border);border-radius:var(--card-radius);
+  box-shadow:0 8px 24px #283a3533;padding:12px;
+  max-height:calc(100vh - 150px);overflow:auto
+ }
+ .statsDock .statsPanel{width:min(250px,calc(100vw - 32px))}
+ .statsDock .rewardBox>.rewardTotal{width:max-content;min-width:100%;white-space:nowrap}
+}
+@media(max-width:600px){
+ .statsDock .rewardBox>.rewardTotal{left:auto;right:0}
+ body{padding-bottom:90px}
+ .topDock{display:flex;flex-wrap:wrap;align-items:flex-start;justify-content:flex-start;gap:8px;margin:0 0 16px}
+ body .topDock .statsDock,body .topDock .sideDock{display:contents;position:static;top:auto;left:auto;right:auto;margin:0}
+ .topDock .statsAside,.topDock .rewardBox{flex:0 0 auto;min-width:0;margin:0}
+ .topDock .statsAside>summary,.topDock .rewardBox>summary,.topDock .navPageButton,.taskPanel .tabs button{
+  white-space:nowrap;overflow-wrap:normal;padding:6px 12px;font-size:14px
+ }
+ .topDock .statsAside>summary,.topDock .rewardBox>summary{margin:0}
+ .topDock .statsAside>summary,.topDock .navPageButton{
+  height:38px;display:flex;align-items:center;justify-content:center
+ }
+ .topDock .rewardBox>summary{
+  height:36px;display:flex;align-items:center;justify-content:center
+ }
+ .topDock .statsAside{order:0}
+ .topDock .rewardBox{order:1}
+ .topDock #openDiary{order:2}
+ .topDock #openTech{order:3}
+ .topDock #openLists{order:4}
+ .topDock .statsAside[open],.topDock .rewardBox[open]{z-index:100}
+ .taskPanel .tabs{gap:8px;flex-wrap:wrap}
+ .syncToggle{left:16px;bottom:16px;padding:6px 10px;font-size:12px}
+ .themeMenu{right:16px;bottom:16px}
+ .themeSwitch{padding:6px 10px;font-size:12px;white-space:nowrap}
+ .themeSwitch .themeIcon{font-size:14px}
+ .syncBar{left:16px;bottom:64px;max-width:calc(100vw - 32px)}
+}
+/* Consistent form-field colors across all themes. */
+input:not([type="checkbox"]):not([type="radio"]),textarea,select{
+ background-color:#fff!important;color:#283a35!important;
+ -webkit-text-fill-color:#283a35!important;border-color:#cdd5ce!important
+}
+input::placeholder,textarea::placeholder,.dateField .dateHint{
+ color:#283a35!important;opacity:1!important
+}
+input:not([type="checkbox"]):not([type="radio"]):focus,textarea:focus,select:focus{
+ border-color:#285f4b!important;outline:2px solid #75ad96;outline-offset:2px
+}
+.dateField:not(.hasDate) #due{color:transparent!important;-webkit-text-fill-color:transparent!important}
+</style>
+</head>
+<body>
+<button class="syncToggle" id="syncToggle" type="button" aria-expanded="false" aria-controls="syncPanel">☁️ 同步代碼</button>
+<section class="syncBar" id="syncPanel" aria-label="同步設定" hidden>
+<input id="syncCode" type="text" maxlength="100" placeholder="輸入專屬同步代碼，跨裝置讀取清單..." aria-label="同步代碼">
+<button id="applySync" type="button">套用代碼</button>
+<small id="syncStatus" role="status">目前使用本機儲存</small>
+</section>
+<div class="workspace"><main>
+<div class="topDock">
+<div class="statsDock">
+<details class="statsAside" id="statsAside">
+<summary>📊 小小統計</summary>
+<div class="statsPanel">
+<section class="stats" aria-label="待辦統計"><div class="stat"><strong id="total">0</strong><span>🌈 全部事項</span></div><div class="stat"><strong id="pending">0</strong><span>⏳ 努力中</span></div><div class="stat"><strong id="completed">0</strong><span>🎉 搞定啦</span></div></section>
+<section class="warningBox themeCard" aria-label="快過期警示"><h3>🔔 快到時間囉</h3><div id="warnings"></div></section>
+</div>
+</details>
+<details class="rewardBox themeCard" id="rewardDetails" open><summary class="rewardLabel">🏆 完成獎勵</summary><div class="rewardTotal"><strong id="rewardPoints">0</strong> 點</div></details>
+</div>
+<div class="sideDock">
+<button class="navPageButton" id="openLists" type="button" aria-pressed="false">📚 清單</button>
+<button class="navPageButton" id="openDiary" type="button" aria-pressed="false">📖 日記</button>
+<button class="navPageButton" id="openTech" type="button" aria-pressed="false">🛠️ 技術</button>
+</div>
+</div>
+<div id="todoView">
+<header><h1 class="themeTitle" id="themeTitle"></h1><p class="themeSubtitle" id="themeSubtitle"></p><h2 id="currentGroup" style="margin:0 0 8px;overflow-wrap:anywhere"></h2><p id="today"></p>
+</header>
+<section class="panel"><form id="form" class="entry entryMain">
+<svg class="seasonArt santaHat" viewBox="0 0 48 42" aria-hidden="true"><path d="M6 30Q12 5 29 5q10 0 12 17l-8-4-5 13z" fill="#c73e3e" stroke="#8e2929" stroke-width="1.5"/><rect x="4" y="28" width="30" height="9" rx="5" fill="#fff5df"/><circle cx="41" cy="24" r="6" fill="#fff5df"/></svg>
+<input id="title" type="text" placeholder="今天想完成什麼小事呢... ✏️" maxlength="200" required aria-label="待辦事項"><span class="dateField" id="dateField"><input id="due" type="date" aria-label="截止日期（選填）"><span class="dateHint" aria-hidden="true">選擇日期</span></span><button class="add" id="taskSubmit" type="submit">+ 記下來</button></form></section>
+<section class="panel taskPanel"><nav class="tabs" aria-label="篩選事項" style="flex-wrap:wrap"><button data-filter="all">🌈 全部</button><button data-filter="pending">⏳ 努力中</button><button data-filter="watch">@_@</button><button data-filter="done">🎉 搞定啦</button></nav><ul id="list"></ul><div class="empty" id="empty"></div>
+<svg class="plantArt" id="plantArt" data-stage="sprout" viewBox="0 0 64 76" aria-hidden="true">
+<path d="M18 63h28l-4 12H22z" fill="#bd8864"/><path d="M32 64V34" stroke="#53805c" stroke-width="3" fill="none" stroke-linecap="round"/>
+<path d="M32 48q-14-2-13-12 12 0 13 12m0-5q12-2 13-12-11 0-13 12" fill="#81a976"/>
+<g class="plantLeaves" fill="#568960"><path d="M32 37Q14 34 12 20q17 0 20 17M32 29q16-3 19-17-17 0-19 17"/></g>
+<g class="plantFlower" fill="#e99b9f"><circle cx="32" cy="14" r="7"/><circle cx="24" cy="20" r="7"/><circle cx="40" cy="20" r="7"/><circle cx="27" cy="28" r="7"/><circle cx="37" cy="28" r="7"/><circle cx="32" cy="22" r="5" fill="#f4ce72"/></g>
+</svg><svg class="coffeeArt" viewBox="0 0 64 48" aria-hidden="true" fill="none" stroke="#96784d" stroke-width="2" stroke-linecap="round"><path d="M11 19h34v9q0 12-17 12T11 28z" fill="#e5cfaa"/><path d="M45 21h5q10 0 7 7t-12 5M7 43h44M21 14q-5-4 0-9m10 9q-5-4 0-9m10 9q-5-4 0-9"/></svg>
+<svg class="seasonArt webArt" viewBox="0 0 48 48" aria-hidden="true" fill="none" stroke="#ffbd78"><path d="M48 0H0m48 0L0 48m48-48v48M12 0q1 13 12 24 12 10 24 12M24 0q0 8 7 16 8 7 17 8M36 0q0 5 4 8 3 3 8 4"/></svg>
+<svg class="seasonArt ghostArt" viewBox="0 0 48 52" aria-hidden="true"><path d="M5 48V23Q5 3 24 3t19 20v25l-8-6-8 6-8-6-7 6z" fill="#f6eadc" stroke="#e79d5b" stroke-width="2"/><g fill="#352841"><circle cx="17" cy="23" r="3"/><circle cx="31" cy="23" r="3"/></g><path d="M17 31q7 10 14 0" fill="none" stroke="#352841" stroke-width="2" stroke-linecap="round"/></svg>
+</section>
+<p class="foot" id="status">🌱 小計畫已保存在這個瀏覽器裡</p>
+</div>
+<section class="listsPage" id="listsView" hidden>
+<header><h1>📚 我的清單</h1></header>
+<section class="themeCard">
+<form id="groupForm" class="entry"><input id="groupName" type="text" maxlength="60" required placeholder="幫新清單取個名字吧... ✏️" aria-label="新清單名稱"><button class="add" type="submit">＋ 開新清單</button></form>
+<div id="groups" style="display:flex;flex-wrap:wrap;gap:8px;margin-top:16px"></div>
+<div class="listActions"><button id="openSelected" class="add" type="button">📂 打開清單</button><button id="rename" type="button">✏️ 改名字</button><button id="removeGroup" class="delete" type="button" title="捨棄這項">🧹 刪除清單</button></div>
+</section>
+</section>
+<section class="diaryPage" id="diaryView" hidden>
+<div class="diaryTools">
+<button class="navPageButton diaryWriteButton" id="newDiary" type="button">寫日記</button>
+<div class="diaryPointsButton themeCard">🏆 <span id="diaryRewardPoints">0</span> 點</div>
+</div>
+<header><h1 id="notebookTitle">📖 日記</h1><p id="diaryToday"></p></header>
+<section class="newDiaryForm themeCard" id="newDiaryForm" hidden>
+<form id="diaryForm">
+<input id="diaryTitleInput" type="text" maxlength="200" required placeholder="幫這篇日記取個名字... ✏️" aria-label="日記標題">
+<textarea id="diaryNoteInput" placeholder="今天有什麼想記下來的呢... 🌱" aria-label="日記內容"></textarea>
+<div class="diaryDateRow"><label>日期 <input id="diaryDateInput" type="date" required></label>
+<button id="usePoints" type="button" aria-expanded="false">🏆 使用點數</button>
+<div class="diaryPointChoice" id="diaryPointChoice" hidden>
+<label for="spendAmount">使用幾點</label><input id="spendAmount" type="number" min="1" step="1" value="1">
+<small id="availablePoints"></small>
+</div>
+</div>
+<div class="diaryFormActions"><button class="add" type="submit">💾 存起來</button><button id="cancelNewDiary" type="button">取消</button></div>
+</form>
+</section>
+<div id="diaryEntries"></div>
+</section>
+</main></div>
+<svg class="leafArt left" viewBox="0 0 170 210" aria-hidden="true">
+<g id="leafBranch" fill="currentColor"><path d="M5 210Q52 110 130 12l2 2Q62 111 9 210z"/><path d="M32 159Q0 143 8 100q33 13 24 59M47 132q-28-22-18-58 31 19 18 58M67 103Q43 81 54 47q27 21 13 56M89 75Q72 53 84 27q23 20 5 48M111 46q-5-28 24-44 3 27-24 44M35 155q34-37 73-25-26 35-73 25M55 123q35-39 72-30-29 35-72 30M77 93q35-37 68-31-26 33-68 31M100 62q28-34 60-29-23 28-60 29"/></g>
+</svg>
+<svg class="leafArt right" viewBox="0 0 170 210" aria-hidden="true"><use href="#leafBranch"/></svg>
+<div class="seasonParticles snowParticles" id="snowParticles" aria-hidden="true"></div>
+<div class="seasonParticles petalParticles" id="petalParticles" aria-hidden="true"></div>
+<div class="diaryMenu" id="diaryMenu" hidden><button type="button" id="editDiary">✏️ 修改</button><button type="button" id="deleteDiary" title="捨棄這項">🧹 刪除</button></div>
+<svg class="seasonArt lanterns leftLantern" viewBox="0 0 70 110" aria-hidden="true">
+<g id="lanternDrawing"><path d="M35 0v18m0 59v13m-5 0v17m5-17v20m5-20v17" stroke="#e7b951" stroke-width="2"/><rect x="24" y="15" width="22" height="6" rx="2" fill="#e7b951"/><ellipse cx="35" cy="48" rx="27" ry="28" fill="#d84132" stroke="#e7b951" stroke-width="2"/><path d="M35 21q-20 26 0 54m0-54q20 26 0 54M35 21v54" fill="none" stroke="#f3a34b"/><rect x="24" y="74" width="22" height="6" rx="2" fill="#e7b951"/></g></svg>
+<svg class="seasonArt lanterns rightLantern" viewBox="0 0 70 110" aria-hidden="true"><use href="#lanternDrawing"/></svg>
+<details class="themeMenu" id="themeMenu">
+<summary class="themeSwitch" id="themeSwitch"><span class="themeIcon" id="themeIcon" aria-hidden="true">🌿</span><span id="themeName">森林療癒</span> ▴</summary>
+<div class="themeOptions" id="themeOptions" aria-label="選擇主題"></div>
+</details>
+<script>
+const $=id=>document.getElementById(id);
+function showView(){
+ const isDiary=location.hash==='#diary',isTech=location.hash==='#tech',isLists=location.hash==='#lists';
+ document.body.dataset.view=isDiary?'diary':isTech?'tech':isLists?'lists':'todo';
+ $('todoView').hidden=isDiary||isTech||isLists;$('diaryView').hidden=!(isDiary||isTech);$('listsView').hidden=!isLists;
+ $('openDiary').setAttribute('aria-pressed',String(isDiary));
+ $('openTech').setAttribute('aria-pressed',String(isTech));
+ $('openLists').setAttribute('aria-pressed',String(isLists));
+ $('notebookTitle').textContent=isTech?'🛠️ 技術':'📖 日記';
+ $('newDiary').textContent=isTech?'寫技術':'寫日記';
+ $('diaryTitleInput').setAttribute('aria-label',isTech?'技術標題':'日記標題');
+ $('diaryTitleInput').placeholder=isTech?'幫這篇技術筆記取個名字... ✏️':'幫這篇日記取個名字... ✏️';
+ $('diaryNoteInput').placeholder=isTech?'寫下你的技術筆記... 🛠️':'今天有什麼想記下來的呢... 🌱';
+ $('diaryNoteInput').setAttribute('aria-label',isTech?'技術內容':'日記內容');
+ if(isTech)resetPointChoice();
+ if(isDiary||isTech)renderDiary();
+ else $('newDiaryForm').hidden=true;
+ window.scrollTo(0,0);
+}
+$('openDiary').onclick=()=>{location.hash=location.hash==='#diary'?'todo':'diary'};
+$('openTech').onclick=()=>{location.hash=location.hash==='#tech'?'todo':'tech'};
+$('openLists').onclick=()=>{location.hash=location.hash==='#lists'?'todo':'lists'};
+$('openSelected').onclick=()=>{location.hash='todo'};
+$('newDiary').onclick=()=>{
+ location.hash=location.hash==='#tech'?'tech':'diary';showView();$('newDiaryForm').hidden=false;
+ resetPointChoice();
+ $('diaryDateInput').value=localDateKey(new Date());$('diaryTitleInput').focus();
+};
+function resetPointChoice(){
+ $('diaryPointChoice').hidden=true;$('usePoints').setAttribute('aria-expanded','false');
+ $('spendAmount').value='1';$('spendAmount').max=String(points);$('spendAmount').disabled=true;
+ $('availablePoints').textContent='目前有 '+points+' 點';
+}
+$('usePoints').onclick=()=>{
+ const choice=$('diaryPointChoice');choice.hidden=!choice.hidden;
+ $('usePoints').setAttribute('aria-expanded',String(!choice.hidden));
+ $('spendAmount').disabled=choice.hidden||points<1;$('spendAmount').required=!choice.hidden&&points>0;
+ $('spendAmount').max=String(points);$('availablePoints').textContent=points>0?'目前有 '+points+' 點':'目前沒有可使用的點數喔 🌱';
+ if(!choice.hidden&&points>0)$('spendAmount').focus();
+};
+$('cancelNewDiary').onclick=()=>{$('diaryForm').reset();resetPointChoice();$('newDiaryForm').hidden=true};
+$('diaryForm').onsubmit=e=>{
+ e.preventDefault();const title=$('diaryTitleInput').value.trim(),dateKey=$('diaryDateInput').value;
+ if(!title||!dateKey)return;
+ const tech=location.hash==='#tech';
+ const spend=tech||$('diaryPointChoice').hidden?0:points>0?Number($('spendAmount').value):0;
+ if(!Number.isInteger(spend)||spend<0||spend>points||(!$('diaryPointChoice').hidden&&points>0&&spend<1))return;
+ const [year,month,day]=dateKey.split('-').map(Number);
+ notebook().push({sourceId:id(),title,group:tech?'自寫技術':'自寫日記',think:$('diaryNoteInput').value,date:new Intl.DateTimeFormat('zh-TW').format(new Date(year,month-1,day)),dateKey,spent:spend});
+ if(spend){points-=spend;rewardHistory.push({title,group:tech?'技術使用點數':'日記使用點數',delta:-spend})}
+ save();$('diaryForm').reset();resetPointChoice();$('newDiaryForm').hidden=true;render();
+};
+window.addEventListener('hashchange',showView);
+function updateDateField(){$('dateField').classList.toggle('hasDate',!!$('due').value)}
+$('due').addEventListener('input',updateDateField);
+$('due').addEventListener('change',updateDateField);
+$('form').addEventListener('reset',()=>setTimeout(updateDateField,0));
+updateDateField();
+const THEME_TEXTS={
+ default:{title:'✨ 今日小計畫',subtitle:'一步一步慢慢來，今天也要好好生活喔 🌱',placeholder:'今天想完成什麼小事呢... ✏️',add:'+ 記下來',empty:'目前空空的～去泡杯茶休息一下吧 ☕'},
+ journal:{title:'📓 每日生活手帳',subtitle:'把平凡的日子，一筆一劃寫成喜歡的樣子 🖋️',placeholder:'在筆記本寫下新的一行...',add:'📌 貼上便條',empty:'這頁還是空白的，隨時寫下你的小靈感吧 🍂'},
+ brutalism:{title:'⚡ ACTION LIST',subtitle:'別想太多，現在就動手解決它們！💥',placeholder:'輸入你的下一個目標...',add:'🔥 執行！',empty:'任務全部清空！你簡直太強了 😎'},
+ forest:{title:'🌿 森林心靈角落',subtitle:'像植物一樣，每天都在安靜地慢慢長大 🍃',placeholder:'種下一顆新的任務種子... 🌱',add:'💧 澆水記下',empty:'微風吹過，森林裡現在一片寧靜 🐿️'},
+ christmas:{title:'🎄 聖誕心願清單',subtitle:'叮叮噹～把年底前想完成的事都記下來吧 ✨',placeholder:'寫下給聖誕老人的願望或任務... 🎁',add:'🔔 掛上樹梢',empty:'雪花飄飄，所有願望都實現啦 ⛄'},
+ cny:{title:'🧧 新春開運小本本',subtitle:'新的一年，把好運和目標通通裝進來 🍊',placeholder:'寫下新年新希望或待辦事項... 🏮',add:'🧨 貼上春聯',empty:'恭喜發財！目前無待辦，快去吃點年糕吧 🍵'},
+ halloween:{title:'🎃 午夜魔法備忘錄',subtitle:'不給糖就搗蛋，沒做完任務小心幽靈來找你 👻',placeholder:'輸入你的神秘魔法配方... 🪄',add:'🦇 施法記下',empty:'月黑風高，小幽靈們都去睡覺囉 🕯️'},
+ sakura:{title:'🌸 櫻花季小確幸',subtitle:'在花瓣飄落的季節，溫柔地完成每件小事 🍡',placeholder:'寫下春天的約定與計畫... 💌',add:'🌷 收藏美好',empty:'櫻花樹下微風徐徐，享受悠閒的午後吧 🍵'}
+};
+function updateThemeText(theme){
+ const copy=THEME_TEXTS[theme]||THEME_TEXTS.default;
+ $('themeTitle').textContent=copy.title;$('themeSubtitle').textContent=copy.subtitle;document.title=copy.title;
+ $('title').placeholder=copy.placeholder;$('taskSubmit').textContent=copy.add;
+ $('empty').textContent=$('empty').dataset.filtered==='true'?'這個分類暫時空空的喔 🌱':copy.empty;
+}
+const themes=[
+ ['default','極簡原版','◉'],['journal','日系手帳','☕'],['brutalism','新粗獷風','◼'],['forest','森林療癒','🌿'],
+ ['christmas','聖誕冬日','🎄'],['cny','農曆新年','🏮'],['halloween','萬聖夜','👻'],['sakura','春日櫻花','🌸']
+];
+const themeKey='daily-planner-theme-v1';
+let themeIndex=3;
+try{const savedTheme=localStorage.getItem(themeKey);const found=themes.findIndex(t=>t[0]===savedTheme);if(found>=0)themeIndex=found}catch(e){}
+function applyTheme(){
+ const [theme,label]=themes[themeIndex];document.documentElement.dataset.theme=theme;
+ updateThemeText(theme);
+ $('themeIcon').textContent=themes[themeIndex][2];
+ $('themeName').textContent=label;$('themeSwitch').setAttribute('aria-label','目前主題：'+label+'，開啟主題列表');
+ document.querySelectorAll('[data-theme-choice]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.themeChoice===theme)));
+}
+themes.forEach(([theme,label,icon],index)=>{
+ if(index===0||index===4){const heading=document.createElement('h3');heading.textContent=index===0?'日常風格':'節日限定';$('themeOptions').append(heading)}
+ const b=document.createElement('button');b.type='button';b.textContent=icon+'  '+label;b.dataset.themeChoice=theme;
+ b.onclick=()=>{themeIndex=index;applyTheme();$('themeMenu').open=false;try{localStorage.setItem(themeKey,theme)}catch(e){$('themeSwitch').title='瀏覽器無法儲存主題設定'}window.cloudSync?.saveTheme(theme)};
+ $('themeOptions').append(b);
+});
+for(const [container,count] of [['snowParticles',24],['petalParticles',14]]){
+ for(let i=0;i<count;i++){
+  const particle=document.createElement('i');
+  particle.style.setProperty('--x',((i*37+11)%100)+'%');
+  particle.style.setProperty('--size',(5+(i*7)%8)+'px');
+  particle.style.setProperty('--duration',(12+(i*3)%13)+'s');
+  particle.style.setProperty('--delay',(-((i*7)%24))+'s');
+  particle.style.setProperty('--drift',((i%2?1:-1)*(25+i%5*12))+'px');
+  $(container).append(particle);
+ }
+}
+applyTheme();
+$('statsAside').open=false;
+const mobileRewards=window.matchMedia('(max-width: 1024px)');
+$('rewardDetails').open=!mobileRewards.matches;
+mobileRewards.addEventListener('change',e=>{$('statsAside').open=false;$('rewardDetails').open=!e.matches});
+[$('statsAside'),$('rewardDetails')].forEach(panel=>{
+ panel.addEventListener('toggle',()=>{
+  if(mobileRewards.matches&&panel.open){
+   const other=panel===$('statsAside')?$('rewardDetails'):$('statsAside');
+   other.open=false;
+  }
+ });
+});
+const key='daily-planner-groups-v1', oldKey='daily-planner-tasks-v1';
+let groups=[], current='', filter='all', points=0, rewardHistory=null, diary=[], techDiary=[];
+function id(){return Date.now().toString(36)+Math.random().toString(36).slice(2)}
+try{
+ const saved=JSON.parse(localStorage.getItem(key)||'null');
+ if(saved&&Array.isArray(saved.groups)&&saved.groups.length){groups=saved.groups;current=saved.current;points=Number.isFinite(saved.points)?saved.points:0;rewardHistory=Array.isArray(saved.rewardHistory)?saved.rewardHistory:null;diary=Array.isArray(saved.diary)?saved.diary:[];techDiary=Array.isArray(saved.techDiary)?saved.techDiary:[]}
+ else{const old=JSON.parse(localStorage.getItem(oldKey)||'[]');groups=[{id:id(),name:'日常待辦',tasks:Array.isArray(old)?old:[]}]}
+}catch(e){groups=[{id:id(),name:'日常待辦',tasks:[]}];$('status').textContent='讀取小計畫時遇到問題了 🌧️'}
+if(!groups.some(g=>g.id===current))current=groups[0].id;
+// Credit previously completed tasks once when upgrading older saved lists.
+groups.forEach(g=>g.tasks.forEach(t=>{if(t.done&&!t.credited){points++;t.credited=true}}));
+if(!rewardHistory){rewardHistory=[];groups.forEach(g=>g.tasks.forEach(t=>{if(t.credited)rewardHistory.push({title:t.title,group:g.name})}))}
+function active(){return groups.find(g=>g.id===current)}
+function notebook(){return location.hash==='#tech'?techDiary:diary}
+function save(){
+ if(window.cloudSync){window.cloudSync.save();return}
+ try{localStorage.setItem(key,JSON.stringify({groups,current,points,rewardHistory,diary,techDiary}));$('status').textContent='🌱 小計畫已保存在這個瀏覽器裡'}catch(e){$('status').textContent='暫時存不下來喔，關閉頁面變更可能遺失 🌧️'}
+}
+function exportPlanner(){
+ const todos={};
+ const lists=groups.map(g=>({id:g.id,name:g.name}));
+ groups.forEach(g=>g.tasks.forEach((t,index)=>{if(!t.cloudId)t.cloudId=id();todos[t.cloudId]={...t,groupId:g.id,_order:index}}));
+ return JSON.parse(JSON.stringify({todos,state:{groups:lists,current,points,rewardHistory,diary,techDiary}}));
+}
+function importPlanner(todos,state,theme){
+ if(state&&Array.isArray(state.groups)&&state.groups.length){
+  groups=state.groups.map(g=>({id:g.id,name:g.name,tasks:[]}));
+  current=groups.some(g=>g.id===state.current)?state.current:groups[0].id;
+  points=Number.isFinite(state.points)?state.points:0;
+  rewardHistory=Array.isArray(state.rewardHistory)?state.rewardHistory:[];
+  diary=Array.isArray(state.diary)?state.diary:[];techDiary=Array.isArray(state.techDiary)?state.techDiary:[];
+  Object.entries(todos).sort((a,b)=>(a[1]._order??0)-(b[1]._order??0)).forEach(([cloudId,record])=>{
+   const group=groups.find(g=>g.id===record.groupId);
+   if(group){const {groupId,_order,...task}=record;group.tasks.push({...task,cloudId})}
+  });
+ }
+ if(theme){const index=themes.findIndex(t=>t[0]===theme);if(index>=0){themeIndex=index;applyTheme()}}
+ render();
+}
+function localDateKey(d){return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}
+let diaryTarget=null, diaryEditing=null;
+const openDiaryEntries=new Set();
+function closeDiaryMenu(){$('diaryMenu').hidden=true;diaryTarget=null}
+function openDiaryMenu(entry,x,y){
+ diaryTarget=entry;const menu=$('diaryMenu');menu.hidden=false;
+ menu.style.left=Math.max(8,Math.min(x,window.innerWidth-menu.offsetWidth-8))+'px';
+ menu.style.top=Math.max(8,Math.min(y,window.innerHeight-menu.offsetHeight-8))+'px';
+ $('editDiary').focus();
+}
+document.addEventListener('pointerdown',e=>{if(!$('diaryMenu').contains(e.target))closeDiaryMenu()});
+document.addEventListener('keydown',e=>{if(e.key==='Escape')closeDiaryMenu()});
+$('editDiary').onclick=()=>{diaryEditing=diaryTarget;closeDiaryMenu();renderDiary()};
+$('deleteDiary').onclick=()=>{const entries=notebook(),index=entries.indexOf(diaryTarget);if(index>=0)entries.splice(index,1);closeDiaryMenu();save();render()};
+function renderDiary(){
+ const box=$('diaryEntries');box.replaceChildren();
+ const entries=notebook();
+ if(!entries.length){const empty=document.createElement('p');empty.textContent=location.hash==='#tech'?'技術筆記還空空的，來記下新發現吧 🛠️':'日記本還空空的，喜歡的回憶可以收進來喔 📖';box.append(empty);return}
+ [...entries].reverse().forEach(entry=>{
+  const hasContent=!!String(entry.think||'').trim();
+  const row=document.createElement('details');row.className='diaryEntry';row.open=(hasContent&&openDiaryEntries.has(entry))||diaryEditing===entry;
+  row.addEventListener('toggle',()=>{if(row.open)openDiaryEntries.add(entry);else openDiaryEntries.delete(entry)});
+  row.oncontextmenu=e=>{if(diaryEditing===entry)return;e.preventDefault();openDiaryMenu(entry,e.clientX,e.clientY)};
+  row.onkeydown=e=>{if(e.key==='ContextMenu'||(e.shiftKey&&e.key==='F10')){e.preventDefault();const rect=row.getBoundingClientRect();openDiaryMenu(entry,rect.left,rect.bottom)}};
+  if(diaryEditing===entry){
+   const form=document.createElement('form');form.className='diaryEdit';
+   const title=document.createElement('input');title.value=entry.title;title.required=true;title.maxLength=200;title.setAttribute('aria-label','日記事項');
+   const note=document.createElement('textarea');note.value=entry.think||'';note.placeholder='寫下心裡的小想法... 🌱';note.setAttribute('aria-label','日記心得');
+   const submit=document.createElement('button');submit.type='submit';submit.className='add';submit.textContent='💾 存起來';
+   const cancel=document.createElement('button');cancel.type='button';cancel.textContent='取消';cancel.onclick=()=>{diaryEditing=null;renderDiary()};
+   form.onsubmit=e=>{e.preventDefault();if(!title.value.trim())return;entry.title=title.value.trim();entry.think=note.value;diaryEditing=null;save();renderDiary()};
+   const summary=document.createElement('summary');summary.textContent=entry.title;row.append(summary);
+   form.append(title,note,submit,cancel);row.append(form);box.append(row);return;
+  }
+  const summary=document.createElement('summary');
+  if(!hasContent){summary.style.cursor='default';summary.onclick=e=>e.preventDefault()}
+  const title=document.createElement('strong');title.textContent=entry.title;summary.append(title);
+  const meta=document.createElement('small');meta.textContent=entry.group+' · '+entry.date+(!hasContent&&entry.spent>0&&location.hash!=='#tech'?' · 🏆 使用 '+entry.spent+' 點':'');summary.append(meta);row.append(summary);
+  if(hasContent){const preview=document.createElement('span');preview.className='diaryPreview';preview.textContent=String(entry.think).split(/\r?\n/)[0];summary.append(preview)}
+  const note=document.createElement('div');note.className='diaryNote';note.textContent=entry.think||'這篇日記還沒有心得喔 🌱';row.append(note);
+  if(entry.spent>0&&location.hash!=='#tech'){const spent=document.createElement('div');spent.className='diarySpent';spent.textContent='🏆 使用 '+entry.spent+' 點';row.append(spent)}
+  box.append(row);
+ });
+}
+function updateToday(){const date=new Intl.DateTimeFormat('zh-TW',{dateStyle:'full'}).format(new Date());$('today').textContent=date;$('diaryToday').textContent=date}
+function dayNumber(date){return Date.UTC(date.getFullYear(),date.getMonth(),date.getDate())/86400000}
+function daysUntil(value){
+ if(!/^\d{4}-\d{2}-\d{2}$/.test(value||''))return NaN;
+ const [y,m,d]=value.split('-').map(Number);
+ return Date.UTC(y,m-1,d)/86400000-dayNumber(new Date());
+}
+function renderWarnings(tasks){
+ const items=tasks.filter(t=>!t.done&&daysUntil(t.due)>=0&&daysUntil(t.due)<=5).sort((a,b)=>daysUntil(a.due)-daysUntil(b.due));
+ const box=$('warnings');box.replaceChildren();
+ if(!items.length){const empty=document.createElement('div');empty.className='warningEmpty';empty.textContent='接下來五天都很悠閒喔 🍵';box.append(empty);return}
+ items.forEach(t=>{const row=document.createElement('div');row.className='warningItem';const title=document.createElement('div');title.textContent=t.title;const date=document.createElement('small');const days=daysUntil(t.due);date.textContent=t.due+' · '+(days===0?'今天截止':'剩 '+days+' 天');row.append(title,date);box.append(row)});
+}
+updateToday();
+function render(){
+ const group=active(), tasks=group.tasks;
+ renderDiary();
+ $('rewardPoints').textContent=points;
+ $('diaryRewardPoints').textContent=points;
+ updateToday();renderWarnings(tasks);
+ $('currentGroup').textContent=group.name;
+ $('groups').replaceChildren();
+ groups.forEach(g=>{const b=document.createElement('button');b.textContent=g.name+' ('+g.tasks.length+')';b.className=g.id===current?'add':'';b.setAttribute('aria-pressed',String(g.id===current));b.onclick=()=>{current=g.id;filter='all';save();render()};$('groups').append(b)});
+ $('removeGroup').disabled=groups.length===1;
+ const done=tasks.filter(t=>t.done).length;
+ const progress=tasks.length?done/tasks.length:0;
+ $('plantArt').dataset.stage=progress>=1?'flower':progress>=.5?'leaf':'sprout';
+ $('total').textContent=tasks.length;$('pending').textContent=tasks.length-done;$('completed').textContent=done;
+ document.querySelectorAll('[data-filter]').forEach(b=>{b.classList.toggle('active',b.dataset.filter===filter);b.setAttribute('aria-pressed',String(b.dataset.filter===filter))});
+ const shown=tasks.filter(t=>filter==='all'||(filter==='done'?t.done:filter==='watch'?!t.done&&t.watch:!t.done&&!t.watch)).sort((a,b)=>Number(!!a.done)-Number(!!b.done));
+ $('list').replaceChildren();$('empty').hidden=shown.length>0;$('empty').dataset.filtered=String(tasks.length>0);
+ $('empty').textContent=tasks.length?'這個分類暫時空空的喔 🌱':(THEME_TEXTS[document.documentElement.dataset.theme]||THEME_TEXTS.default).empty;
+ shown.forEach(t=>{
+ const li=document.createElement('li');li.className='task'+(t.done?' done':'');
+ const check=document.createElement('input');check.type='checkbox';check.checked=!!t.done;check.setAttribute('aria-label','完成 '+t.title);check.onchange=()=>{t.done=check.checked;if(t.done){t.watch=false;if(!t.credited){t.credited=true;points++;rewardHistory.push({title:t.title,group:group.name})}}save();render()};
+ const detail=document.createElement('div');detail.className='details';const name=document.createElement('div');name.className='name';name.textContent=t.title;detail.append(name);
+ if(t.due){const date=document.createElement('div');date.className='date';date.textContent='截止日期 '+t.due;detail.append(date)}
+ const think=document.createElement('button');think.type='button';think.className='thinkButton';think.textContent='心得';think.setAttribute('aria-expanded','false');
+ const note=document.createElement('textarea');note.className='thinkNote';note.hidden=true;note.placeholder='寫下心裡的小想法... 🌱';note.setAttribute('aria-label','心得：'+t.title);note.value=t.think||'';
+ const preview=document.createElement('div');preview.className='thinkPreview';preview.textContent=t.think||'';preview.hidden=!preview.textContent;
+ think.onclick=()=>{note.hidden=!note.hidden;preview.hidden=!note.hidden||!note.value;think.setAttribute('aria-expanded',String(!note.hidden));if(!note.hidden)note.focus()};
+ note.oninput=()=>{t.think=note.value;preview.textContent=note.value;save()};detail.append(preview,note);
+ note.addEventListener('keydown',e=>{
+  if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing&&e.keyCode!==229){
+   e.preventDefault();t.think=note.value;save();note.hidden=true;
+   preview.hidden=!note.value;think.setAttribute('aria-expanded','false');think.focus();
+  }
+ });
+ const del=document.createElement('button');del.className='delete';del.textContent='刪除';del.title='捨棄這項';del.onclick=()=>{group.tasks=tasks.filter(x=>x!==t);save();render()};
+ li.append(check,detail);
+ const actions=document.createElement('div');actions.className='taskActions';
+ if(!t.done){const watch=document.createElement('button');watch.textContent='@_@';watch.setAttribute('aria-pressed',String(!!t.watch));watch.setAttribute('aria-label','@_@：'+t.title);watch.style.cssText='padding:8px;font-size:13px';watch.onclick=()=>{t.watch=!t.watch;save();render()};actions.append(watch)}
+ const addDiary=document.createElement('button');addDiary.className='diaryButton';if(!t.diaryId)t.diaryId=id();
+ const techMode=t.notebookMode==='tech',target=techMode?techDiary:diary,label=techMode?'技術':'日記';
+ const added=target.some(d=>d.sourceId===t.diaryId);addDiary.textContent=label;addDiary.setAttribute('aria-pressed',String(added));
+ addDiary.title=(added?'點擊移除':'點擊加入')+label+'，右鍵切換日記／技術';
+ addDiary.onclick=()=>{
+  if(added){const index=target.findIndex(d=>d.sourceId===t.diaryId);if(index>=0)target.splice(index,1)}
+  else target.push({sourceId:t.diaryId,title:t.title,group:group.name,think:t.think||'',date:new Intl.DateTimeFormat('zh-TW').format(new Date()),dateKey:localDateKey(new Date())});
+  save();render();
+ };
+ addDiary.oncontextmenu=e=>{e.preventDefault();t.notebookMode=techMode?'diary':'tech';save();render()};
+ actions.append(think,addDiary,del);li.append(actions);$('list').append(li)
+ });
+}
+$('groupForm').onsubmit=e=>{e.preventDefault();const name=$('groupName').value.trim();if(!name)return;const g={id:id(),name,tasks:[]};groups.push(g);current=g.id;filter='all';$('groupForm').reset();save();render()};
+$('rename').onclick=()=>{const g=active();const name=prompt('幫清單換個名字吧 ✏️',g.name);if(name&&name.trim()){g.name=name.trim().slice(0,60);save();render()}};
+$('removeGroup').onclick=()=>{if(groups.length>1){groups=groups.filter(g=>g.id!==current);current=groups[0].id;filter='all';save();render()}};
+$('form').onsubmit=e=>{e.preventDefault();const title=$('title').value.trim();if(!title)return;active().tasks.unshift({title,due:$('due').value,done:false});save();$('form').reset();filter='all';render();$('title').focus()};
+document.querySelectorAll('[data-filter]').forEach(b=>b.onclick=()=>{filter=b.dataset.filter;render()});
+render();
+showView();
+setInterval(()=>{updateToday();renderWarnings(active().tasks)},60000);
+</script>
+<script type="module">
+const firebaseConfig = {apiKey: "AIzaSyD16PiQ_i0WUdXdWilKZnlYhTXdn0-UusE",
+    authDomain: "to-do-list-431b6.firebaseapp.com",
+    projectId: "to-do-list-431b6",
+    storageBucket: "to-do-list-431b6.firebasestorage.app",
+    messagingSenderId: "558513200342",
+    appId: "1:558513200342:web:b545431505c72ff756fd77",
+    measurementId: "G-C0HHCX723X" };
+
+const syncKey='daily-planner-sync-code-v1';
+const codeInput=document.getElementById('syncCode');
+const status=document.getElementById('syncStatus');
+document.getElementById('syncToggle').onclick=()=>{
+ const panel=document.getElementById('syncPanel');panel.hidden=!panel.hidden;
+ document.getElementById('syncToggle').setAttribute('aria-expanded',String(!panel.hidden));
+ if(!panel.hidden)codeInput.focus();
+};
+const workspace=document.querySelector('.workspace');
+let code='';
+try{code=localStorage.getItem(syncKey)||''}catch{}
+codeInput.value=code;
+document.getElementById('applySync').onclick=()=>{
+ const next=codeInput.value.trim();
+ if(next.includes('/')||next.length>100){status.textContent='代碼請勿包含斜線，且最多 100 字。';return}
+ try{if(next)localStorage.setItem(syncKey,next);else localStorage.removeItem(syncKey);location.reload()}
+ catch{status.textContent='無法儲存同步代碼。'}
+};
+if(!code){status.textContent='🌱 目前使用本機儲存，輸入代碼即可設定同步。'}
+else if(!firebaseConfig.projectId||!firebaseConfig.apiKey){
+ status.textContent='請先在 HTML 的 firebaseConfig 填入 Firebase 設定。目前使用本機儲存。';
+}else{
+ workspace.inert=true;status.textContent='正在連接雲端…';
+ try{
+  const {initializeApp}=await import('https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js');
+  const {getFirestore,collection,doc,onSnapshot,writeBatch,getDocsFromServer,getDocFromServer}=await import('https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js');
+  const db=getFirestore(initializeApp(firebaseConfig));
+  const todosRef=collection(db,'lists',code,'todos');
+  const settingsRef=collection(db,'lists',code,'settings');
+  const stateRef=doc(settingsRef,'state'),themeRef=doc(settingsRef,'theme');
+  let remoteTodos=null,remoteSettings=null,ready=false,pending=0,revision=0;
+  let baselineTodos={},baselineState=null,baselineTheme=null,queue=Promise.resolve(),failed=false;
+  const stable=value=>JSON.stringify(value,(_,v)=>v&&typeof v==='object'&&!Array.isArray(v)?Object.fromEntries(Object.entries(v).sort(([a],[b])=>a.localeCompare(b))):v);
+  const readTodos=snapshot=>Object.fromEntries(snapshot.docs.map(d=>[d.id,d.data()]));
+  const readSettings=snapshot=>Object.fromEntries(snapshot.docs.map(d=>[d.id,d.data()]));
+  function receive(todos,settings){
+   if(pending||failed)return;
+   baselineTodos=todos;baselineState=settings.state||null;baselineTheme=settings.theme?.name||null;
+   if(!ready){
+    ready=true;
+    window.cloudSync={save:saveCloud,saveTheme:saveCloudTheme};
+    if(!baselineState&&Object.keys(todos).length===0){
+     workspace.inert=false;saveCloud();saveCloudTheme(document.documentElement.dataset.theme);return;
+    }
+   }
+   if(baselineState)window.importPlanner(todos,baselineState,baselineTheme);
+   workspace.inert=false;status.textContent='☁️ 已連線，清單會自動同步。';
+  }
+  async function refresh(){
+   const rev=revision;
+   const [ts,ss]=await Promise.all([getDocsFromServer(todosRef),getDocsFromServer(settingsRef)]);
+   if(!pending&&rev===revision){
+    remoteTodos=readTodos(ts);remoteSettings=readSettings(ss);
+    receive(remoteTodos,remoteSettings);
+   }
+  }
+  function enqueue(operations){
+   if(!operations.length)return;
+   pending++;revision++;status.textContent='☁️ 正在儲存變更…';
+   queue=queue.then(async()=>{
+    for(let i=0;i<operations.length;i+=400){
+     const batch=writeBatch(db);
+     operations.slice(i,i+400).forEach(op=>op.data===null?batch.delete(op.ref):batch.set(op.ref,op.data));
+     await batch.commit();
+    }
+   }).catch(error=>{failed=true;status.textContent='雲端儲存失敗，請檢查連線與 Firebase 設定。';console.error(error)})
+   .finally(()=>{pending--;if(!pending&&!failed)refresh().catch(()=>{status.textContent='變更已送出，暫時無法確認同步狀態。'})});
+  }
+  function saveCloud(){
+   const {todos,state}=window.exportPlanner(),ops=[];
+   Object.entries(todos).forEach(([id,data])=>{if(stable(data)!==stable(baselineTodos[id]))ops.push({ref:doc(todosRef,id),data})});
+   Object.keys(baselineTodos).forEach(id=>{if(!(id in todos))ops.push({ref:doc(todosRef,id),data:null})});
+   if(stable(state)!==stable(baselineState))ops.push({ref:stateRef,data:state});
+   baselineTodos=todos;baselineState=state;enqueue(ops);
+  }
+  function saveCloudTheme(name){
+   if(name===baselineTheme)return;
+   baselineTheme=name;enqueue([{ref:themeRef,data:{name}}]);
+  }
+  function maybeReceive(){
+   if(remoteTodos!==null&&remoteSettings!==null&&!pending&&!failed)receive(remoteTodos,remoteSettings);
+  }
+  const options={includeMetadataChanges:true};
+  const onError=error=>{
+   failed=true;workspace.inert=false;
+   status.textContent=ready?'雲端同步中斷，請保留此頁面的變更。':'無法連接雲端，目前可使用本機儲存。';console.error(error);
+  };
+  onSnapshot(todosRef,options,s=>{if(s.metadata.fromCache||s.metadata.hasPendingWrites)return;remoteTodos=readTodos(s);maybeReceive()},onError);
+  onSnapshot(settingsRef,options,s=>{if(s.metadata.fromCache||s.metadata.hasPendingWrites)return;remoteSettings=readSettings(s);maybeReceive()},onError);
+ }catch(error){
+  workspace.inert=false;status.textContent='無法連接 Firebase，目前使用本機儲存。';console.error(error);
+ }
+}
+</script>
+</body>
+</html>
